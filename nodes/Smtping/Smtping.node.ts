@@ -10,7 +10,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
-const SAFE = ['valid', 'alias'];
+const SAFE = ['valid', 'alias', 'valid_catchall'];
 const AVOID = ['invalid', 'spamtrap', 'disposable', 'blacklisted', 'complainer', 'spambot', 'inbox_full', 'no_reply'];
 const BANDS = ['safe', 'avoid', 'judgement'];
 

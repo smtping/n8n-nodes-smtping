@@ -37,9 +37,9 @@ Verify and bulk results get an extra `band` field so routing needs a single Swit
 
 | band | Verdicts |
 |---|---|
-| `safe` | valid, alias |
+| `safe` | valid, valid_catchall, alias |
 | `avoid` | invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full |
-| `judgement` | catchall, valid_catchall, unknown, risky_legacy |
+| `judgement` | catchall, unknown, risky_legacy |
 
 Turn it off in **Options > Add Band Field**.
 
