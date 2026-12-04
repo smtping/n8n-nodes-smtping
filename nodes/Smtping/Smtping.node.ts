@@ -10,7 +10,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
-const SAFE = ['valid', 'alias'];
+const SAFE = ['valid', 'alias', 'valid_catchall'];
 const AVOID = ['invalid', 'spamtrap', 'disposable', 'blacklisted', 'complainer', 'spambot', 'inbox_full', 'no_reply'];
 const BANDS = ['safe', 'avoid', 'judgement'];
 
@@ -209,7 +209,7 @@ export class Smtping implements INodeType {
 				url: baseUrl + path,
 				json: true,
 				timeout: 60000,
-				headers: { Accept: 'application/json', 'User-Agent': 'n8n-nodes-smtping/0.1.5' },
+				headers: { Accept: 'application/json', 'User-Agent': 'n8n-nodes-smtping/0.1.6' },
 			};
 			if (body) options.body = body;
 			try {
