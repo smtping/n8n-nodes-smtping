@@ -43,6 +43,7 @@ export class Smtping implements INodeType {
 				options: [
 					{ name: 'Email', value: 'email' },
 					{ name: 'Check', value: 'check' },
+					{ name: 'Domain', value: 'domain' },
 					{ name: 'Bulk Job', value: 'bulk' },
 					{ name: 'Account', value: 'account' },
 				],
@@ -63,6 +64,13 @@ export class Smtping implements INodeType {
 						description: 'Full verification: syntax, DNS, mailbox and every threat list',
 						action: 'Verify an email address',
 					},
+					{
+						name: 'Offline Check',
+						value: 'offline',
+						description:
+							'No mailbox contact: threat lists, syntax, MX and earlier verdicts only. Costs 1 credit for a reject or an earlier verdict, 0 for unknown. Needs 1 available credit.',
+						action: 'Check an email address offline',
+					},
 				],
 				default: 'verify',
 			},
@@ -81,6 +89,24 @@ export class Smtping implements INodeType {
 					{ name: 'Spamtrap', value: 'spamtrap', description: 'Address that exists only to catch senders', action: 'Check spamtrap list' },
 				],
 				default: 'spamtrap',
+			},
+
+			// ── Domain ──
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['domain'] } },
+				options: [
+					{
+						name: 'Catch-All Check',
+						value: 'catchall',
+						description: 'Whether the domain accepts mail for any address. Costs 1 credit for a new answer, 0 when cached or unknown.',
+						action: 'Check whether a domain is catch all',
+					},
+				],
+				default: 'catchall',
 			},
 
 			// ── Bulk ──
@@ -120,6 +146,16 @@ export class Smtping implements INodeType {
 				default: '',
 				required: true,
 				displayOptions: { show: { resource: ['email', 'check'] } },
+			},
+			{
+				displayName: 'Domain or Email',
+				name: 'domain',
+				type: 'string',
+				placeholder: 'example.com',
+				default: '',
+				required: true,
+				description: 'A domain, or an email address whose domain is checked',
+				displayOptions: { show: { resource: ['domain'], operation: ['catchall'] } },
 			},
 			{
 				displayName: 'Emails Source',
@@ -209,7 +245,7 @@ export class Smtping implements INodeType {
 				url: baseUrl + path,
 				json: true,
 				timeout: 60000,
-				headers: { Accept: 'application/json', 'User-Agent': 'n8n-nodes-smtping/0.1.6' },
+				headers: { Accept: 'application/json', 'User-Agent': 'n8n-nodes-smtping/0.2.0' },
 			};
 			if (body) options.body = body;
 			try {
@@ -279,7 +315,19 @@ export class Smtping implements INodeType {
 
 		for (let i = 0; i < items.length; i++) {
 			try {
-				if (resource === 'email') {
+				if (resource === 'email' && operation === 'offline') {
+					const email = String(this.getNodeParameter('email', i) ?? '').trim();
+					if (!email) throw new NodeOperationError(this.getNode(), 'Email is empty.', { itemIndex: i });
+					// Output unchanged: no band field on offline results.
+					const res = await call('POST', '/verify/offline', { email }, i);
+					out.push({ json: res, pairedItem: { item: i } });
+				} else if (resource === 'domain') {
+					const value = String(this.getNodeParameter('domain', i) ?? '').trim();
+					if (!value) throw new NodeOperationError(this.getNode(), 'Domain or email is empty.', { itemIndex: i });
+					const body = value.includes('@') ? { email: value } : { domain: value };
+					const res = await call('POST', '/checks/catchall', body, i);
+					out.push({ json: res, pairedItem: { item: i } });
+				} else if (resource === 'email') {
 					const email = (this.getNodeParameter('email', i) as string).trim();
 					const res = await call('POST', '/verify/single', { email }, i);
 					out.push({ json: withBand(res, i), pairedItem: { item: i } });

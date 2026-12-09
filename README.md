@@ -25,11 +25,23 @@ Create an API key in the [SMTPing dashboard](https://app.smtping.com/), then add
 | Resource | Operation | Endpoint | Output |
 |---|---|---|---|
 | Email | Verify | `POST /verify/single` | Full verdict, flags, `band` |
+| Email | Offline Check | `POST /verify/offline` | `status`, `reasons`, `source`, `verifiedAt` (API response unchanged) |
 | Check | Spamtrap, Disposable, Spambot, Complainer | `POST /checks/{check}` | `matched` true or false |
+| Domain | Catch-all Check | `POST /checks/catchall` | `result`, `matched`, `source`, `checkedAt` (API response unchanged) |
 | Bulk Job | Submit | `POST /verify/bulk` | `jobId`, or one item per address when "Wait for Results" is on |
 | Bulk Job | Get Status | `GET /verify/bulk/{jobId}` | `status`, `processedEmails` |
 | Bulk Job | Get Results | `GET /verify/bulk/{jobId}/result` | One item per address |
 | Account | Get Credits | `GET /credits` | Remaining balance |
+
+### Offline Check
+
+Checks an address without contacting its mailbox: threat lists, syntax, MX and earlier verdicts. `status` is `reject` (with ordered `reasons` such as `syntax`, `no_mx`, `spamtrap`, `disposable`, `role`), the verdict of an earlier full verification (`source` is `history`, with `verifiedAt`), or `unknown`. Costs 1 credit for a reject or an earlier verdict, 0 for unknown; it needs 1 available credit, otherwise the API answers 402.
+
+### Catch-all Check
+
+Takes one value: a domain (`example.com`) or an email address (only its domain is checked). `result` is `catchall`, `not_catchall` or `unknown`; `matched` is true only for `catchall`. Costs 1 credit for a new answer, 0 when the answer comes from the cache or is unknown.
+
+Neither operation adds a `band` field.
 
 ### The `band` field
 
