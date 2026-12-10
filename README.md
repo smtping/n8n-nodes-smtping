@@ -29,7 +29,8 @@ Create an API key in the [SMTPing dashboard](https://app.smtping.com/), then add
 | Check | Spamtrap, Disposable, Spambot, Complainer | `POST /checks/{check}` | `matched` true or false |
 | Domain | Catch-all Check | `POST /checks/catchall` | `result`, `matched`, `source`, `checkedAt` (API response unchanged) |
 | Bulk Job | Submit | `POST /verify/bulk` | `jobId`, or one item per address when "Wait for Results" is on |
-| Bulk Job | Get Status | `GET /verify/bulk/{jobId}` | `status`, `processedEmails` |
+| Bulk Job | Get Status | `GET /verify/bulk/{jobId}` | `status`, `progress`, `processedEmails`, `totalEmails`, `remainingEmails`, `queuePosition`, `source`, `summary` |
+| Bulk Job | List Jobs | `GET /verify/bulk` | One item per job, newest first |
 | Bulk Job | Get Results | `GET /verify/bulk/{jobId}/result` | One item per address |
 | Account | Get Credits | `GET /credits` | Remaining balance |
 
@@ -42,6 +43,31 @@ Checks an address without contacting its mailbox: threat lists, syntax, MX and e
 Takes one value: a domain (`example.com`) or an email address (only its domain is checked). `result` is `catchall`, `not_catchall` or `unknown`; `matched` is true only for `catchall`. Costs 1 credit for a new answer, 0 when the answer comes from the cache or is unknown.
 
 Neither operation adds a `band` field.
+
+### Bulk Job: Get Status
+
+Besides `status` (`Preparing` while it waits to start, `Paused`, `Processing`, `Succeeded`, `Failed`) and `progress` (0 to 100), the output carries:
+
+| Field | Meaning |
+|---|---|
+| `processedEmails` | Addresses that already have a verdict; grows while the job runs |
+| `totalEmails` | Distinct addresses in the job (null for older jobs) |
+| `remainingEmails` | `totalEmails` minus `processedEmails`, 0 once the job succeeded (null when the total is unknown) |
+| `queuePosition` | 1 means next to start; only set while the job is preparing, otherwise null |
+| `source` | Where the job came from: `dashboard`, `api`, `n8n`, `mcp`, `apify`, `zapier`... |
+| `fileName` | Uploaded file name for dashboard jobs, null for API jobs |
+| `createdAt`, `startedAt`, `finishedAt` | Job timestamps (null until reached) |
+| `summary` | Verdict counts; counts so far while the job runs, final counts once it succeeded |
+
+### Bulk Job: List Jobs
+
+Lists the jobs of the account, newest first, whatever their source (dashboard uploads, API, n8n and other integrations). Team members and every API key of the account see the same jobs. Lists hidden with **Settings > Remove my lists** stay hidden.
+
+- **Status**: All, Running, Preparing (waiting to start), Succeeded or Failed.
+- **Page**: starts at 1.
+- **Page Size**: 1 to 100, default 20.
+
+The node outputs one item per job with the same fields as Get Status, without `summary` (run Get Status on a `jobId` for the counts). Each item also has `pageInfo` (`page`, `pageSize`, `totalCount`, `totalPages`) to loop over the next pages. An empty page outputs no item.
 
 ### The `band` field
 
@@ -62,6 +88,8 @@ Turn it off in **Options > Add Band Field**.
 **Nightly list hygiene**: Schedule > Google Sheets (read) > SMTPing Bulk Submit (Wait for Results, 30 min) > Google Sheets (update verdict column).
 
 **Large lists**: submit without waiting, store the `jobId`, then a second workflow on a schedule runs Get Status and, once `Succeeded`, Get Results.
+
+**Job watcher**: Schedule > SMTPing List Jobs (Status: Succeeded) > Get Results for each new `jobId`, so lists uploaded in the dashboard flow into your workflow too.
 
 ## Credits and limits
 
