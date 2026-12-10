@@ -229,7 +229,7 @@ export class Smtping implements INodeType {
 				options: [
 					{ name: 'All', value: 'all' },
 					{ name: 'Failed', value: 'failed' },
-					{ name: 'Queued', value: 'queued', description: 'Waiting to start, ready jobs included' },
+					{ name: 'Preparing', value: 'preparing', description: 'Waiting to start' },
 					{ name: 'Running', value: 'running' },
 					{ name: 'Succeeded', value: 'succeeded' },
 				],
@@ -333,7 +333,7 @@ export class Smtping implements INodeType {
 			if (!jobId) throw new NodeOperationError(this.getNode(), 'The API did not return a job ID.');
 
 			if (!(this.getNodeParameter('wait', 0) as boolean)) {
-				return [[{ json: { jobId, status: job.status ?? 'Queued', totalEmails: emails.length }, pairedItem: allItems }]];
+				return [[{ json: { jobId, status: job.status ?? 'Preparing', totalEmails: emails.length }, pairedItem: allItems }]];
 			}
 
 			const deadline = Date.now() + (this.getNodeParameter('maxWait', 0) as number) * 60000;

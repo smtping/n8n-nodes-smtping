@@ -46,14 +46,14 @@ Neither operation adds a `band` field.
 
 ### Bulk Job: Get Status
 
-Besides `status` (`Queued`, `Ready`, `Processing`, `Succeeded`, `Failed`) and `progress` (0 to 100), the output carries:
+Besides `status` (`Preparing` while it waits to start, `Paused`, `Processing`, `Succeeded`, `Failed`) and `progress` (0 to 100), the output carries:
 
 | Field | Meaning |
 |---|---|
 | `processedEmails` | Addresses that already have a verdict; grows while the job runs |
 | `totalEmails` | Distinct addresses in the job (null for older jobs) |
 | `remainingEmails` | `totalEmails` minus `processedEmails`, 0 once the job succeeded (null when the total is unknown) |
-| `queuePosition` | 1 means next to start; only set while the job is queued, otherwise null |
+| `queuePosition` | 1 means next to start; only set while the job is preparing, otherwise null |
 | `source` | Where the job came from: `dashboard`, `api`, `n8n`, `mcp`, `apify`, `zapier`... |
 | `fileName` | Uploaded file name for dashboard jobs, null for API jobs |
 | `createdAt`, `startedAt`, `finishedAt` | Job timestamps (null until reached) |
@@ -63,7 +63,7 @@ Besides `status` (`Queued`, `Ready`, `Processing`, `Succeeded`, `Failed`) and `p
 
 Lists the jobs of the account, newest first, whatever their source (dashboard uploads, API, n8n and other integrations). Team members and every API key of the account see the same jobs. Lists hidden with **Settings > Remove my lists** stay hidden.
 
-- **Status**: All, Running, Queued (ready jobs included), Succeeded or Failed.
+- **Status**: All, Running, Preparing (waiting to start), Succeeded or Failed.
 - **Page**: starts at 1.
 - **Page Size**: 1 to 100, default 20.
 
