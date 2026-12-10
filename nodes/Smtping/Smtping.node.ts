@@ -118,7 +118,18 @@ export class Smtping implements INodeType {
 				displayOptions: { show: { resource: ['bulk'] } },
 				options: [
 					{ name: 'Submit', value: 'submit', description: 'Send a list of addresses as one job', action: 'Submit a bulk job' },
-					{ name: 'Get Status', value: 'status', description: 'Progress of a job', action: 'Get bulk job status' },
+					{
+						name: 'Get Status',
+						value: 'status',
+						description: 'Progress of a job: processed, total and remaining addresses, queue position',
+						action: 'Get bulk job status',
+					},
+					{
+						name: 'List Jobs',
+						value: 'list',
+						description: 'Jobs of the account from every source, newest first, one item per job',
+						action: 'List bulk jobs',
+					},
 					{ name: 'Get Results', value: 'result', description: 'Results of a finished job, one item per address', action: 'Get bulk job results' },
 				],
 				default: 'submit',
@@ -212,6 +223,39 @@ export class Smtping implements INodeType {
 				displayOptions: { show: { resource: ['bulk'], operation: ['status', 'result'] } },
 			},
 			{
+				displayName: 'Status',
+				name: 'jobStatus',
+				type: 'options',
+				options: [
+					{ name: 'All', value: 'all' },
+					{ name: 'Failed', value: 'failed' },
+					{ name: 'Queued', value: 'queued', description: 'Waiting to start, ready jobs included' },
+					{ name: 'Running', value: 'running' },
+					{ name: 'Succeeded', value: 'succeeded' },
+				],
+				default: 'all',
+				description: 'Only list jobs in this state',
+				displayOptions: { show: { resource: ['bulk'], operation: ['list'] } },
+			},
+			{
+				displayName: 'Page',
+				name: 'page',
+				type: 'number',
+				typeOptions: { minValue: 1 },
+				default: 1,
+				description: 'Page number, starting at 1',
+				displayOptions: { show: { resource: ['bulk'], operation: ['list'] } },
+			},
+			{
+				displayName: 'Page Size',
+				name: 'pageSize',
+				type: 'number',
+				typeOptions: { minValue: 1, maxValue: 100 },
+				default: 20,
+				description: 'Number of jobs per page (1 to 100)',
+				displayOptions: { show: { resource: ['bulk'], operation: ['list'] } },
+			},
+			{
 				displayName: 'Options',
 				name: 'options',
 				type: 'collection',
@@ -245,7 +289,7 @@ export class Smtping implements INodeType {
 				url: baseUrl + path,
 				json: true,
 				timeout: 60000,
-				headers: { Accept: 'application/json', 'User-Agent': 'n8n-nodes-smtping/0.2.0' },
+				headers: { Accept: 'application/json', 'User-Agent': 'n8n-nodes-smtping/0.3.0' },
 			};
 			if (body) options.body = body;
 			try {
@@ -335,6 +379,17 @@ export class Smtping implements INodeType {
 					const email = (this.getNodeParameter('email', i) as string).trim();
 					const res = await call('POST', `/checks/${operation}`, { email }, i);
 					out.push({ json: { email, check: operation, ...res }, pairedItem: { item: i } });
+				} else if (resource === 'bulk' && operation === 'list') {
+					const status = this.getNodeParameter('jobStatus', i, 'all') as string;
+					const page = Math.max(1, Math.floor(Number(this.getNodeParameter('page', i, 1)) || 1));
+					const pageSize = Math.min(100, Math.max(1, Math.floor(Number(this.getNodeParameter('pageSize', i, 20)) || 20)));
+					const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+					if (status && status !== 'all') query.set('status', status);
+					const res = await call('GET', `/verify/bulk?${query.toString()}`, undefined, i);
+					const jobs: IDataObject[] = Array.isArray(res?.items) ? res.items : [];
+					// One item per job; the page info rides along on each item.
+					const pageInfo = { page: res?.page ?? page, pageSize: res?.pageSize ?? pageSize, totalCount: res?.totalCount ?? 0, totalPages: res?.totalPages ?? 0 };
+					for (const job of jobs) out.push({ json: { ...job, pageInfo }, pairedItem: { item: i } });
 				} else if (resource === 'bulk') {
 					const jobId = (this.getNodeParameter('jobId', i) as string).trim();
 					if (operation === 'status') {
