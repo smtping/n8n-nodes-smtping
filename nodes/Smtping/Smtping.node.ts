@@ -17,6 +17,7 @@ const BANDS = ['safe', 'avoid', 'judgement'];
 function band(status: string): string {
 	if (SAFE.includes(status)) return 'safe';
 	if (AVOID.includes(status)) return 'avoid';
+	// catchall, risky, risky_legacy, unknown, and any verdict added to the API later.
 	return 'judgement';
 }
 
@@ -289,7 +290,7 @@ export class Smtping implements INodeType {
 				url: baseUrl + path,
 				json: true,
 				timeout: 60000,
-				headers: { Accept: 'application/json', 'User-Agent': 'n8n-nodes-smtping/0.3.0' },
+				headers: { Accept: 'application/json', 'User-Agent': 'n8n-nodes-smtping/0.3.1' },
 			};
 			if (body) options.body = body;
 			try {
