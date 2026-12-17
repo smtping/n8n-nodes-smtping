@@ -57,7 +57,7 @@ Besides `status` (`Preparing` while it waits to start, `Paused`, `Processing`, `
 | `source` | Where the job came from: `dashboard`, `api`, `n8n`, `mcp`, `apify`, `zapier`... |
 | `fileName` | Uploaded file name for dashboard jobs, null for API jobs |
 | `createdAt`, `startedAt`, `finishedAt` | Job timestamps (null until reached) |
-| `summary` | Verdict counts; counts so far while the job runs, final counts once it succeeded. `summary.risky` is the total of everything that is not valid, invalid or unknown; `summary.riskyBreakdown.riskyVerdict` counts the `risky` verdict alone |
+| `summary` | Verdict counts; counts so far while the job runs, final counts once it succeeded. `summary.risky` is the total of everything that is not valid, invalid or unknown; `summary.riskyBreakdown.riskyVerdict` counts the `risky` verdict alone; `catchAllResolvedValid` and `catchAllResolvedInvalid` are explained under [Catch-all facts](#catch-all-facts) |
 
 ### Bulk Job: List Jobs
 
@@ -75,14 +75,27 @@ Verify and bulk results get an extra `band` field so routing needs a single Swit
 
 | band | Verdicts |
 |---|---|
-| `safe` | valid, valid_catchall, alias |
+| `safe` | valid, alias |
 | `avoid` | invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full, no_reply |
 | `judgement` | catchall, risky, risky_legacy, unknown |
 
+- `catchall`: The domain accepts every address and this one could not be confirmed. Send carefully, in small batches.
 - `risky`: We tried to check this mailbox, but its mail server could not be reached, refused our check, or accepted the address without any proof. It may exist or not. Send only to people who opened or clicked recently, in small batches. Charged like every verdict. Only unknown is free.
 - `unknown`: We could not check this address this time, for example because its DNS did not answer. Unknown is free: check it again later.
 
 Turn it off in **Options > Add Band Field**.
+
+### Catch-all facts
+
+A catch-all domain accepts every address, so most checkers stop there. SMTPing still gives many of these addresses a clear answer, valid or invalid: we call them catch-all resolved. The ones that stay Catch-all could not be confirmed.
+
+| Field | Where | Meaning |
+|---|---|---|
+| `catchAllDomain` | each result | `yes`, `no` or `unknown`: whether the domain accepts every address |
+| `catchAllResolved` | each result | true when the domain is catch-all and the address still got a clear verdict, valid or invalid |
+| `catchAllResolvedValid`, `catchAllResolvedInvalid` | `summary` of a bulk job | How many valid and invalid addresses are catch-all resolved. They are already included in the valid and invalid counts: do not add them |
+
+These fields are missing or null on older results and while a job runs. That means "not known", not "no" or 0.
 
 ## Example workflows
 
