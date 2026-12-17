@@ -57,7 +57,7 @@ Besides `status` (`Preparing` while it waits to start, `Paused`, `Processing`, `
 | `source` | Where the job came from: `dashboard`, `api`, `n8n`, `mcp`, `apify`, `zapier`... |
 | `fileName` | Uploaded file name for dashboard jobs, null for API jobs |
 | `createdAt`, `startedAt`, `finishedAt` | Job timestamps (null until reached) |
-| `summary` | Verdict counts; counts so far while the job runs, final counts once it succeeded |
+| `summary` | Verdict counts; counts so far while the job runs, final counts once it succeeded. `summary.risky` is the total of everything that is not valid, invalid or unknown; `summary.riskyBreakdown.riskyVerdict` counts the `risky` verdict alone |
 
 ### Bulk Job: List Jobs
 
@@ -76,8 +76,11 @@ Verify and bulk results get an extra `band` field so routing needs a single Swit
 | band | Verdicts |
 |---|---|
 | `safe` | valid, valid_catchall, alias |
-| `avoid` | invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full |
-| `judgement` | catchall, unknown, risky_legacy |
+| `avoid` | invalid, spamtrap, disposable, blacklisted, complainer, spambot, inbox_full, no_reply |
+| `judgement` | catchall, risky, risky_legacy, unknown |
+
+- `risky`: We tried to check this mailbox, but its mail server could not be reached, refused our check, or accepted the address without any proof. It may exist or not. Send only to people who opened or clicked recently, in small batches. Charged like every verdict. Only unknown is free.
+- `unknown`: We could not check this address this time, for example because its DNS did not answer. Unknown is free: check it again later.
 
 Turn it off in **Options > Add Band Field**.
 
@@ -93,7 +96,7 @@ Turn it off in **Options > Add Band Field**.
 
 ## Credits and limits
 
-One credit per address; `unknown` verdicts are free. Each fast check costs one credit. Rate limits follow your SMTPing plan; the bulk poller retries automatically on 409, 429 and 5xx responses.
+One credit per address, `risky` included; only `unknown` verdicts are free. Each fast check costs one credit. Rate limits follow your SMTPing plan; the bulk poller retries automatically on 409, 429 and 5xx responses.
 
 ## License
 
