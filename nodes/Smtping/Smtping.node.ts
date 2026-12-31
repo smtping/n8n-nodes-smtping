@@ -8,6 +8,7 @@ import type {
 	INodeType,
 	INodeTypeDescription,
 } from 'n8n-workflow';
+import { addressOf, extractEmails } from './emails';
 import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8n-workflow';
 
 // valid_catchall is retired; it is kept here only so older results stay in the safe band.
@@ -291,7 +292,7 @@ export class Smtping implements INodeType {
 				url: baseUrl + path,
 				json: true,
 				timeout: 60000,
-				headers: { Accept: 'application/json', 'User-Agent': 'n8n-nodes-smtping/0.4.0' },
+				headers: { Accept: 'application/json', 'User-Agent': 'n8n-nodes-smtping/0.4.1' },
 			};
 			if (body) options.body = body;
 			try {
@@ -321,10 +322,10 @@ export class Smtping implements INodeType {
 			let emails: string[] = [];
 			if (source === 'items') {
 				const field = this.getNodeParameter('emailField', 0) as string;
-				emails = items.map((it) => String((it.json as IDataObject)[field] ?? '').trim());
+				emails = items.map((it) => addressOf((it.json as IDataObject)[field]));
 			} else {
 				const raw = this.getNodeParameter('emails', 0) as unknown;
-				emails = Array.isArray(raw) ? raw.map(String) : String(raw).split(/[\s,;]+/);
+				emails = Array.isArray(raw) ? raw.map(addressOf) : extractEmails(raw);
 			}
 			emails = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))];
 			if (!emails.length) throw new NodeOperationError(this.getNode(), 'No valid email address found in the input.');
