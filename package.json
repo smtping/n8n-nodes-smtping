@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-smtping",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "n8n community node for SMTPing: verify email addresses, run bulk list jobs, and check spamtrap, disposable, spambot and complainer lists.",
   "keywords": [
     "n8n-community-node-package",
@@ -29,6 +29,7 @@
     "build": "tsc && node scripts/copy-icons.js",
     "dev": "tsc --watch",
     "lint": "eslint nodes credentials package.json",
+    "test": "node test/emails.test.js",
     "prepublishOnly": "npm run build"
   },
   "files": [
